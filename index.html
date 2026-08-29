@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Warranty Calculator</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        fontFamily: {
+          display: ['Manrope', 'sans-serif'],
+          sans: ['Inter', 'sans-serif'],
+        },
+        colors: {
+          moss: {
+            50: '#f4f6f2',
+            100: '#e5eadf',
+            400: '#7e9a6d',
+            500: '#5f7d4f',
+            600: '#4a6540',
+          },
+        }
+      }
+    }
+  }
+</script>
+<style>
+  select{
+    appearance:none;
+    -webkit-appearance:none;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' viewBox='0 0 16 16'%3E%3Cpath stroke='%23736c5e' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round' d='M4 6l4 4 4-4'/%3E%3C/svg%3E");
+    background-repeat:no-repeat;
+    background-position:right 12px center;
+  }
+  .gauge-ring{ transition: stroke-dashoffset 0.7s cubic-bezier(.4,0,.2,1), stroke 0.4s ease; }
+  @media (prefers-reduced-motion: reduce){ .gauge-ring{ transition:none; } }
+</style>
+</head>
+<body class="min-h-screen bg-[#faf8f3] font-sans text-stone-800 antialiased">
+
+<div class="min-h-screen flex items-center justify-center px-4 py-10">
+  <div class="w-full max-w-md">
+
+    <div class="text-center mb-8">
+      <p class="text-[11px] font-semibold tracking-[0.2em] uppercase text-moss-500 mb-2">Product Coverage</p>
+      <h1 class="font-display text-3xl font-extrabold text-stone-900 tracking-tight">Warranty Calculator</h1>
+      <p class="text-sm text-stone-500 mt-1.5">Add your invoice date and coverage length to see what's left.</p>
+    </div>
+
+    <div class="bg-white rounded-3xl border border-stone-200/80 shadow-[0_2px_20px_-4px_rgba(0,0,0,0.06)] p-6 sm:p-8">
+
+      <!-- Gauge -->
+      <div class="flex justify-center mb-6">
+        <div class="relative w-48 h-48">
+          <svg viewBox="0 0 200 200" class="w-full h-full -rotate-90">
+            <circle cx="100" cy="100" r="84" fill="none" stroke="#eef0ea" stroke-width="14"></circle>
+            <circle id="ring" cx="100" cy="100" r="84" fill="none" stroke="#5f7d4f" stroke-width="14"
+                    stroke-linecap="round" class="gauge-ring"></circle>
+          </svg>
+          <div class="absolute inset-0 flex flex-col items-center justify-center text-center px-6">
+            <div id="pctText" class="font-display text-4xl font-extrabold text-stone-900 leading-none">–</div>
+            <div id="pctLabel" class="text-[11px] font-medium tracking-wide uppercase text-stone-400 mt-1.5">Fill in the details</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Status sentence -->
+      <div id="statusBox" class="hidden text-center rounded-2xl px-4 py-3 mb-6">
+        <p id="statusText" class="font-display font-bold text-[15px]"></p>
+        <p id="statusSub" class="text-xs text-stone-500 mt-0.5"></p>
+      </div>
+
+      <!-- Inputs -->
+      <div class="space-y-4">
+        <div>
+          <label for="invoiceDate" class="block text-xs font-semibold text-stone-500 mb-1.5">Invoice date</label>
+          <input type="date" id="invoiceDate"
+            class="w-full rounded-xl border border-stone-200 bg-stone-50/60 px-3.5 py-2.5 text-[15px] text-stone-800 focus:outline-none focus:ring-2 focus:ring-moss-400/40 focus:border-moss-400 transition">
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-stone-500 mb-1.5">Warranty period</label>
+          <div class="grid grid-cols-2 gap-3">
+            <select id="years" class="w-full rounded-xl border border-stone-200 bg-stone-50/60 px-3.5 py-2.5 text-[15px] text-stone-800 focus:outline-none focus:ring-2 focus:ring-moss-400/40 focus:border-moss-400 transition cursor-pointer"></select>
+            <select id="months" class="w-full rounded-xl border border-stone-200 bg-stone-50/60 px-3.5 py-2.5 text-[15px] text-stone-800 focus:outline-none focus:ring-2 focus:ring-moss-400/40 focus:border-moss-400 transition cursor-pointer"></select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Details -->
+      <div id="details" class="hidden mt-6 pt-5 border-t border-stone-100 grid grid-cols-2 gap-x-4 gap-y-4">
+        <div>
+          <p class="text-[11px] font-semibold uppercase tracking-wide text-stone-400 mb-1">Expires on</p>
+          <p id="expiryDate" class="font-display font-bold text-stone-800 text-[15px]">–</p>
+        </div>
+        <div>
+          <p class="text-[11px] font-semibold uppercase tracking-wide text-stone-400 mb-1">Total coverage</p>
+          <p id="totalHuman" class="font-display font-bold text-stone-800 text-[15px]">–</p>
+          <p id="totalDays" class="text-xs text-stone-400 mt-0.5">–</p>
+        </div>
+        <div>
+          <p class="text-[11px] font-semibold uppercase tracking-wide text-stone-400 mb-1">Time used</p>
+          <p id="usedHuman" class="font-display font-bold text-stone-800 text-[15px]">–</p>
+          <p id="usedDays" class="text-xs text-stone-400 mt-0.5">–</p>
+        </div>
+        <div>
+          <p class="text-[11px] font-semibold uppercase tracking-wide text-stone-400 mb-1">Time left</p>
+          <p id="leftHuman" class="font-display font-bold text-stone-800 text-[15px]">–</p>
+          <p id="leftDays" class="text-xs text-stone-400 mt-0.5">–</p>
+        </div>
+      </div>
+
+    </div>
+
+    <p class="text-center text-xs text-stone-400 mt-6">More tools are on the way.</p>
+  </div>
+</div>
+
+<script>
+  const invoiceDateEl = document.getElementById('invoiceDate');
+  const yearsEl = document.getElementById('years');
+  const monthsEl = document.getElementById('months');
+  const ring = document.getElementById('ring');
+  const pctText = document.getElementById('pctText');
+  const pctLabel = document.getElementById('pctLabel');
+  const statusBox = document.getElementById('statusBox');
+  const statusText = document.getElementById('statusText');
+  const statusSub = document.getElementById('statusSub');
+  const details = document.getElementById('details');
+  const expiryDateEl = document.getElementById('expiryDate');
+  const totalHumanEl = document.getElementById('totalHuman');
+  const totalDaysEl = document.getElementById('totalDays');
+  const usedHumanEl = document.getElementById('usedHuman');
+  const usedDaysEl = document.getElementById('usedDays');
+  const leftHumanEl = document.getElementById('leftHuman');
+  const leftDaysEl = document.getElementById('leftDays');
+
+  // populate dropdowns
+  for(let y = 0; y <= 15; y++){
+    const opt = document.createElement('option');
+    opt.value = y;
+    opt.textContent = y === 0 ? 'No years' : (y === 1 ? '1 year' : `${y} years`);
+    yearsEl.appendChild(opt);
+  }
+  yearsEl.value = 1;
+
+  for(let m = 0; m <= 11; m++){
+    const opt = document.createElement('option');
+    opt.value = m;
+    opt.textContent = m === 0 ? 'No months' : (m === 1 ? '1 month' : `${m} months`);
+    monthsEl.appendChild(opt);
+  }
+  monthsEl.value = 0;
+
+  const RADIUS = 84;
+  const CIRC = 2 * Math.PI * RADIUS;
+  ring.style.strokeDasharray = CIRC;
+  ring.style.strokeDashoffset = CIRC;
+
+  const fmtDate = (d) => d.toLocaleDateString('en-GB', { day:'2-digit', month:'short', year:'numeric' });
+
+  const today = new Date();
+  today.setHours(0,0,0,0);
+  invoiceDateEl.max = today.toISOString().split('T')[0];
+  invoiceDateEl.valueAsDate = today;
+
+  // breaks a span between two dates into whole years / months / days
+  function breakdown(start, end){
+    if(end < start) return { years:0, months:0, days:0 };
+    let y = end.getFullYear() - start.getFullYear();
+    let m = end.getMonth() - start.getMonth();
+    let d = end.getDate() - start.getDate();
+    if(d < 0){
+      m -= 1;
+      const prevMonth = new Date(end.getFullYear(), end.getMonth(), 0);
+      d += prevMonth.getDate();
+    }
+    if(m < 0){
+      y -= 1;
+      m += 12;
+    }
+    return { years:y, months:m, days:d };
+  }
+
+  function humanize({years, months, days}){
+    const parts = [];
+    if(years > 0) parts.push(`${years} ${years === 1 ? 'year' : 'years'}`);
+    if(months > 0) parts.push(`${months} ${months === 1 ? 'month' : 'months'}`);
+    if(days > 0 || parts.length === 0) parts.push(`${days} ${days === 1 ? 'day' : 'days'}`);
+    return parts.join(', ');
+  }
+
+  function calculate(){
+    const invVal = invoiceDateEl.value;
+    const years = parseInt(yearsEl.value, 10) || 0;
+    const months = parseInt(monthsEl.value, 10) || 0;
+
+    if(!invVal || (years === 0 && months === 0)){
+      pctText.textContent = '–';
+      pctLabel.textContent = 'Fill in the details';
+      ring.style.stroke = '#eef0ea';
+      ring.style.strokeDashoffset = CIRC;
+      statusBox.classList.add('hidden');
+      details.classList.add('hidden');
+      return;
+    }
+
+    const invoiceDate = new Date(invVal + 'T00:00:00');
+    const expiry = new Date(invoiceDate);
+    expiry.setFullYear(expiry.getFullYear() + years);
+    expiry.setMonth(expiry.getMonth() + months);
+
+    const totalDays = Math.round((expiry - invoiceDate) / 86400000);
+    const usedDaysRaw = Math.round((today - invoiceDate) / 86400000);
+    const usedDaysClamped = Math.min(Math.max(usedDaysRaw, 0), totalDays);
+    const leftDaysRaw = totalDays - usedDaysRaw;
+    const isExpired = leftDaysRaw <= 0;
+
+    const remainingPct = totalDays > 0
+      ? Math.min(Math.max(100 - (usedDaysClamped / totalDays) * 100, 0), 100)
+      : 0;
+
+    const offset = CIRC - (remainingPct / 100) * CIRC;
+    ring.style.strokeDashoffset = offset;
+
+    let color = '#5f7d4f'; // moss green
+    if(isExpired) color = '#c1584a';
+    else if(remainingPct < 20) color = '#c8952f';
+    ring.style.stroke = color;
+
+    pctText.textContent = isExpired ? '0%' : `${Math.round(remainingPct)}%`;
+    pctLabel.textContent = isExpired ? 'Coverage ended' : 'Coverage remaining';
+
+    statusBox.classList.remove('hidden');
+    statusBox.className = 'text-center rounded-2xl px-4 py-3 mb-6 ' +
+      (isExpired ? 'bg-rose-50' : (remainingPct < 20 ? 'bg-amber-50' : 'bg-moss-50'));
+    statusText.className = 'font-display font-bold text-[15px] ' +
+      (isExpired ? 'text-rose-600' : (remainingPct < 20 ? 'text-amber-700' : 'text-moss-600'));
+
+    const clampedEnd = today < expiry ? today : expiry;
+    const usedBreak = breakdown(invoiceDate, clampedEnd);
+    const leftBreak = isExpired ? breakdown(expiry, today) : breakdown(today, expiry);
+    const totalBreak = breakdown(invoiceDate, expiry);
+
+    if(isExpired){
+      statusText.textContent = `Expired ${humanize(leftBreak)} ago`;
+      statusSub.textContent = `on ${fmtDate(expiry)}`;
+    } else {
+      statusText.textContent = `${humanize(leftBreak)} left on this warranty`;
+      statusSub.textContent = `covers you until ${fmtDate(expiry)}`;
+    }
+
+    details.classList.remove('hidden');
+    expiryDateEl.textContent = fmtDate(expiry);
+
+    totalHumanEl.textContent = humanize(totalBreak);
+    totalDaysEl.textContent = `${totalDays} days total`;
+
+    usedHumanEl.textContent = humanize(usedBreak);
+    usedDaysEl.textContent = `${Math.max(usedDaysRaw, 0)} days used`;
+
+    leftHumanEl.textContent = isExpired ? '0 days' : humanize(leftBreak);
+    leftDaysEl.textContent = isExpired ? 'warranty ended' : `${leftDaysRaw} days left`;
+  }
+
+  [invoiceDateEl, yearsEl, monthsEl].forEach(el => el.addEventListener('change', calculate));
+  calculate();
+</script>
+
+</body>
+</html>
